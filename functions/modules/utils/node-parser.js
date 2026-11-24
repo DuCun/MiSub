@@ -195,13 +195,17 @@ export function extractValidNodes(text) {
 
     let nodes = [];
 
-    // 0. 尝试解析为 sing-box / JSON 配置（outbounds 列表）
+    // 0. 尝试解析为 JSON（sing-box outbounds、Clash JSON 配置、或裸节点数组）
     const trimmed = text.trim();
-    if (trimmed.startsWith('{')) {
+    if (trimmed.startsWith('{') || trimmed.startsWith('[')) {
         try {
             const jsonObj = JSON.parse(trimmed);
             if (jsonObj && Array.isArray(jsonObj.outbounds)) {
                 nodes = extractSingboxNodes(jsonObj);
+                if (nodes.length > 0) return nodes;
+            }
+            if (jsonObj && Array.isArray(jsonObj)) {
+                nodes = jsonObj.map((item) => convertClashProxyToUrl(item)).filter(Boolean);
                 if (nodes.length > 0) return nodes;
             }
         } catch (e) {
@@ -210,9 +214,10 @@ export function extractValidNodes(text) {
     }
 
     // 1. 尝试解析为 Clash YAML
-    // 只有当包含 proxies 关键字时才尝试，避免普通文本解析报错
+    // 只有当包含 proxies 关键字时才尝试，避免普通文本解析报错。
+    // 允许带引号的写法，兼容 Clash 配置存成 JSON 的情况。
     const lowerText = text.toLowerCase();
-    if (/\bproxies\s*:/.test(lowerText)) {
+    if (/\bproxies["']?\s*:/.test(lowerText)) {
         try {
             const yamlObj = yaml.load(text);
             // 兼容 proxies 和 Proxy 字段

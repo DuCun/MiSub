@@ -20,9 +20,16 @@ const BULK_IMPORT_NODE_REGEX = createProtocolRegex(BULK_IMPORT_NODE_PROTOCOLS, f
  */
 export function needsServerParsing(text) {
     if (/^v2rayn:\/\//im.test(text)) return true;
-    if (/^\s*proxies\s*:/im.test(text)) return true;
+    // Clash / mihomo 配置：YAML 写法，或 JSON 里的 "proxies":
+    if (/\bproxies["']?\s*:/.test(text)) return true;
     const trimmed = text.trim();
     if (trimmed.startsWith('{') && /"outbounds"\s*:/.test(trimmed)) return true;
+    // 裸的 JSON 节点数组
+    if (trimmed.startsWith('[') && /"type"\s*:/.test(trimmed)) return true;
+    // base64 包裹的订阅体（v2rayN / Shadowrocket 导出的 .txt），
+    // 前端按行拆不出链接，必须交给后端解码。
+    const compact = text.replace(/\s/g, '');
+    if (compact.length > 20 && /^[A-Za-z0-9+/_-]+={0,2}$/.test(compact)) return true;
     return false;
 }
 
