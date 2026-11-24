@@ -18,6 +18,7 @@
         takeSelectedFiles,
     } from '../../utils/importFile.js';
     import { buildAutoGroupName } from '../../utils/auto-group-name.js';
+    import { detectImportContent } from '../../utils/nodeFilePreview.js';
 
     const props = defineProps({
         show: Boolean,
@@ -130,16 +131,29 @@
     };
 
     // 解析批量导入的节点列表
+    // Clash/mihomo YAML、JSON 配置、base64 订阅体按行拆开全是碎片，
+    // 所以先认形态再把节点取出来，预览才不会显示成一堆「未知」。
     const parsedNodes = computed(() => {
         if (!props.editingNode?.url) return [];
-        const lines = props.editingNode.url
-            .split('\n')
-            .map((l) => l.trim())
-            .filter(Boolean);
-        return lines.map((line, index) => {
-            const protocol = getProtocol(line);
-            const name = extractNodeName(line) || `${t('common.node')} ${index + 1}`;
-            return { line, protocol, name, index };
+        const { entries } = detectImportContent(props.editingNode.url);
+        return entries.map((entry, index) => {
+            if (typeof entry === 'string') {
+                return {
+                    line: entry,
+                    protocol: getProtocol(entry),
+                    name: extractNodeName(entry) || `${t('common.node')} ${index + 1}`,
+                    index,
+                };
+            }
+            const type = String(entry.type || entry.protocol || '').toLowerCase();
+            return {
+                line: JSON.stringify(entry),
+                protocol: type
+                    ? getProtocol(`${type}://`) || { name: type.toUpperCase(), color: 'slate' }
+                    : null,
+                name: entry.name || entry.tag || `${t('common.node')} ${index + 1}`,
+                index,
+            };
         });
     });
 
