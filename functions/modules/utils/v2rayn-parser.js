@@ -192,7 +192,7 @@ function v2rayNToUri(tag, cfg) {
         const uuid = cfg.Id || cfg.id || cfg.UUID || '';
         if (!uuid) return null;
         const params = new URLSearchParams();
-        params.set('encryption', 'none');
+        params.set('encryption', cfg.Encryption || cfg.encryption || 'none');
         params.set('security', (cfg.StreamSecurity || cfg.streamSecurity || 'tls').toLowerCase());
         if (sni) params.set('sni', sni);
         if (cfg.Network || cfg.network) params.set('type', String(cfg.Network || cfg.network).toLowerCase());

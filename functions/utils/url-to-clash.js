@@ -290,14 +290,45 @@ function parseVlessUrl(url) {
             proxy['client-fingerprint'] = params.get('fp');
         }
 
-        // Flow (XTLS)
-        if (params.get('flow')) {
-            proxy.flow = params.get('flow');
+        // VLESS Encryption (ML-KEM-768)，对应 mihomo 的 encryption 字段。
+        // 原始 '+' 会被 URLSearchParams 当成空格，base64 密钥里合法，这里还原。
+        const encryption = (params.get('encryption') || '').replace(/ /g, '+');
+        if (encryption && encryption !== 'none') {
+            proxy.encryption = encryption;
+        }
+
+        // Flow (XTLS Vision)
+        // Xray 只在 TCP+TLS/REALITY 下支持 Vision，开了 VLESS Encryption 则不限底层传输。
+        // XHTTP 上无 encryption 的 flow 会让 mihomo 拒绝加载，直接丢弃。
+        const flow = params.get('flow');
+        if (flow) {
+            const xhttpLike = network === 'xhttp' || network === 'splithttp';
+            if (xhttpLike && !proxy.encryption) {
+                console.debug(`[VLESS] 丢弃 ${network} 下无 encryption 的 flow=${flow}`);
+            } else {
+                proxy.flow = flow;
+            }
         }
 
         // ALPN
         if (params.get('alpn')) {
             proxy.alpn = params.get('alpn').split(',');
+        }
+
+        // udp / ech：非官方 VLESS URI 字段，与 clash-to-url 的导出侧配对。
+        const udpParam = params.get('udp');
+        if (udpParam !== null) {
+            proxy.udp = !['0', 'false', 'off'].includes(udpParam.toLowerCase());
+        }
+        // shortcut: 只认 echConfigList 形式；DoH（含 ://）形式会被忽略。
+        const echParam = params.get('ech');
+        if (echParam && !echParam.includes('://')) {
+            // mihomo 用 base64.StdEncoding 解码，需把 url-safe / 无填充的形式补齐。
+            const std = echParam.replace(/-/g, '+').replace(/_/g, '/');
+            proxy['ech-opts'] = {
+                enable: true,
+                config: std + '='.repeat((4 - (std.length % 4)) % 4),
+            };
         }
 
         // [重要] dialer-proxy 链式代理

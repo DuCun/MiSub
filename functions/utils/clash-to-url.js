@@ -189,7 +189,7 @@ export function convertClashProxyToUrl(proxy) {
         if (type === 'vless') {
             const uuid = proxy.uuid || proxy.UUID;
             if (!uuid) return null;
-            const params = ['encryption=none'];
+            const params = [`encryption=${encodeURIComponent(proxy.encryption || 'none')}`];
             if (proxy.network) params.push(`type=${proxy.network}`);
             const wsOpts = proxy.wsOpts || proxy['ws-opts'];
             if (wsOpts) {
@@ -259,6 +259,22 @@ export function convertClashProxyToUrl(proxy) {
                 params.push('security=tls');
             }
             if (proxy.flow) params.push(`flow=${proxy.flow}`);
+            // alpn / udp / ech 都不是官方 VLESS URI 字段，但转换器需要它们才能
+            // 在不丢信息的情况下往返（Sub-Store 读 udp，也不抗拒未知参数）。
+            const alpnValue = Array.isArray(proxy.alpn) ? proxy.alpn.join(',') : proxy.alpn;
+            if (alpnValue) params.push(`alpn=${encodeURIComponent(alpnValue)}`);
+            if (proxy.udp !== undefined) params.push(`udp=${proxy.udp ? 1 : 0}`);
+            // shortcut: 只映射 ech-opts.config（base64 ECHConfigList），
+            // mihomo 的 DoH 形式 _(query-server-name + dns) 无法无损落进 URI，遇到时丢弃。
+            const echOpts = proxy['ech-opts'] || proxy.echOpts;
+            if (
+                echOpts &&
+                echOpts.enable !== false &&
+                typeof echOpts.config === 'string' &&
+                echOpts.config !== ''
+            ) {
+                params.push(`ech=${encodeURIComponent(echOpts.config)}`);
+            }
             const sniVal = proxy.servername !== undefined ? proxy.servername : proxy.sni;
             if (sniVal !== undefined) params.push(`sni=${encodeURIComponent(sniVal)}`);
             if (proxy['client-fingerprint'])
