@@ -7,7 +7,11 @@
      * 纯 UI 组件，解析与入库由父组件处理。
      */
     import { ref, computed } from 'vue';
-    import { IMPORT_FILE_ACCEPT, readFilesAsText } from '../../../utils/importFile.js';
+    import {
+        IMPORT_FILE_ACCEPT,
+        readFilesAsText,
+        takeSelectedFiles,
+    } from '../../../utils/importFile.js';
 
     const props = defineProps({
         isProcessing: {
@@ -43,17 +47,16 @@
     }
 
     function onInputChange(event) {
-        const files = event.target.files;
-        if (files && files.length) emit('files', files);
-        // 允许重复选择同一文件
-        event.target.value = '';
+        // 同样先快照：清空 input 会把 FileList 一起清掉
+        const files = takeSelectedFiles(event);
+        if (files.length) emit('files', files);
     }
 
     function onDrop(event) {
         isDragging.value = false;
         if (props.isProcessing) return;
-        const files = event.dataTransfer?.files;
-        if (files && files.length) emit('files', files);
+        const files = Array.from(event.dataTransfer?.files || []);
+        if (files.length) emit('files', files);
     }
 
     function onDragOver() {

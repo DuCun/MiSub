@@ -5,11 +5,18 @@
     import GroupSelector from '../ui/GroupSelector.vue'; // Added
     import { useDataStore } from '../../stores/useDataStore.js';
     import { useSubscriptions } from '../../composables/useSubscriptions.js';
-    import { useBulkImportLogic, needsServerParsing } from '../../composables/useBulkImportLogic.js';
+    import {
+        useBulkImportLogic,
+        needsServerParsing,
+    } from '../../composables/useBulkImportLogic.js';
     import { useManualNodes } from '../../composables/useManualNodes.js';
     import { useI18n } from '../../i18n/index.js';
     import { parseSurgeConfig } from '../../utils/protocolConverter.js';
-    import { IMPORT_FILE_ACCEPT, readFilesAsText } from '../../utils/importFile.js';
+    import {
+        IMPORT_FILE_ACCEPT,
+        readFilesAsText,
+        takeSelectedFiles,
+    } from '../../utils/importFile.js';
     import { buildAutoGroupName } from '../../utils/auto-group-name.js';
 
     const props = defineProps({
@@ -42,9 +49,9 @@
     };
 
     const onFilePicked = async (event) => {
-        const files = event.target.files;
-        event.target.value = '';
-        if (!files || !files.length || !props.editingNode) return;
+        // 先快照再清空：input.value = '' 会让 FileList 变空，清空后再读就什么都不剩
+        const files = takeSelectedFiles(event);
+        if (!files.length || !props.editingNode) return;
 
         isReadingFile.value = true;
         try {

@@ -30,6 +30,21 @@ export const IMPORT_FILE_ACCEPT = [
 ].join(',');
 
 /**
+ * 从 change 事件里取出文件并清空 input（允许重复选择同一文件）。
+ *
+ * 必须先快照成数组：`input.value = ''` 会把 FileList 清空，而 `event.target.files`
+ * 拿到的是同一个活对象，清空后再读 length 就是 0。浏览器里这一点可复现，
+ * happy-dom 不复现，所以靠下面的单测守住顺序。
+ * @param {Event} event
+ * @returns {File[]}
+ */
+export function takeSelectedFiles(event) {
+    const files = Array.from(event?.target?.files || []);
+    if (event?.target && 'value' in event.target) event.target.value = '';
+    return files;
+}
+
+/**
  * 把 File 读成文本。
  * @param {File} file
  * @returns {Promise<string>}
