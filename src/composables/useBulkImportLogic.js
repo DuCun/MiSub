@@ -15,13 +15,13 @@ const BULK_IMPORT_NODE_REGEX = createProtocolRegex(BULK_IMPORT_NODE_PROTOCOLS, f
 /**
  * 判断粘贴内容里是否含有前端无法解析、必须交给后端处理的节点格式：
  * - v2rayn:// 私有分享格式（base64 JSON，需要解码 + 证书指纹计算）
- * - Clash / mihomo YAML（proxies: ...）
+ * - Clash / mihomo YAML（proxies / proxy-providers）
  * - sing-box JSON（{"outbounds": [...]}）
  */
 export function needsServerParsing(text) {
     if (/^v2rayn:\/\//im.test(text)) return true;
-    // Clash / mihomo 配置：YAML 写法，或 JSON 里的 "proxies":
-    if (/\bproxies["']?\s*:/.test(text)) return true;
+    // Clash / mihomo 配置：兼容 YAML 和 JSON 中的节点及内嵌节点提供者
+    if (/\b(proxies|proxy-providers)["']?\s*:/.test(text)) return true;
     const trimmed = text.trim();
     if (trimmed.startsWith('{') && /"outbounds"\s*:/.test(trimmed)) return true;
     // 裸的 JSON 节点数组
